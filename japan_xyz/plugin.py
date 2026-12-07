@@ -18,7 +18,7 @@ from .catalog import PLACES, PUBLISHERS, REGIONS, TAGS, TILES
 TITLE = "XYZ Tile Adder"
 CONNECTIONS = "connections/xyz/items"
 LANGUAGE_KEY = "plugins/japan_xyz/language"
-USER_AGENT = "XYZTileAdder/0.2.0 (QGIS plugin; +https://github.com/tsujl/qgis-xyz-tile-adder)"
+USER_AGENT = "XYZTileAdder/0.3.0 (QGIS plugin; +https://github.com/tsujl/qgis-xyz-tile-adder)"
 
 
 class JapanXyzPlugin:

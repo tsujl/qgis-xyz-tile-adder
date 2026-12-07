@@ -32,7 +32,7 @@ class Tile:
         scale = 2 ** self.preview_zoom
         x = int((longitude + 180) / 360 * scale)
         y = int((1 - asinh(tan(radians(latitude))) / pi) / 2 * scale)
-        return self.url.format(z=self.preview_zoom, x=x, y=y)
+        return self.url.format(z=self.preview_zoom, x=x, y=y, **{"-y": scale - 1 - y})
 
 
 def gsi(name, english, category, path, minimum, maximum, zoom, place="東京", credit="", english_credit="", tags=()):
@@ -57,6 +57,20 @@ TILES = (
     gsi("空中写真 1974～1978年", "Aerial Imagery 1974–1978", "空中写真", "gazo1/{z}/{x}/{y}.jpg", 10, 17, 15, tags=("archive",)),
     gsi("空中写真 1961～1969年", "Aerial Imagery 1961–1969", "空中写真", "ort_old10/{z}/{x}/{y}.png", 10, 17, 15, tags=("archive",)),
     gsi("空中写真 1945～1950年", "Aerial Imagery 1945–1950", "空中写真", "ort_USA10/{z}/{x}/{y}.png", 10, 17, 15, tags=("archive",)),
+    gsi("空中写真 1936～1942年頃", "Aerial Imagery c. 1936–1942", "空中写真",
+        "ort_riku10/{z}/{x}/{y}.png", 13, 18, 15, tags=("archive",)),
+    gsi("空中写真 1928年頃（大阪）", "Aerial Imagery c. 1928 (Osaka)", "空中写真",
+        "ort_1928/{z}/{x}/{y}.png", 13, 18, 15, "大阪", tags=("archive",)),
+    gsi("電子国土基本図 オルソ画像", "Digital Japan Basic Map Orthophotos", "空中写真",
+        "ort/{z}/{x}/{y}.jpg", 14, 18, 15),
+    gsi("治水地形分類図", "Flood Control Landform Classification Map", "地形",
+        "lcmfc2/{z}/{x}/{y}.png", 11, 16, 14, "荒川"),
+    gsi("明治期の低湿地", "Meiji-era Low Wetlands", "地形",
+        "swale/{z}/{x}/{y}.png", 10, 16, 14, "荒川", tags=("archive",)),
+    gsi("数値地図25000（土地条件）", "1:25,000 Land Condition Map", "地形",
+        "lcm25k_2012/{z}/{x}/{y}.png", 10, 16, 14, "荒川"),
+    gsi("火山基本図", "Volcano Base Map", "地形",
+        "vbmd_bm/{z}/{x}/{y}.png", 11, 18, 14, "箱根"),
     gsi("色別標高図", "Color-coded Elevation Map", "地形", "relief/{z}/{x}/{y}.png", 5, 15, 12, "箱根",
         "海域部は海上保安庁海洋情報部の資料を使用して作成",
         "Offshore areas use data from the Hydrographic and Oceanographic Department, Japan Coast Guard."),
@@ -69,6 +83,13 @@ TILES = (
 )
 
 PLACES = {
+    "大阪": (34.687, 135.526, "Osaka"),
+    "荒川": (35.768, 139.825, "Arakawa River"),
+    "マドリード": (40.417, -3.704, "Madrid"),
+    "バルセロナ": (41.403, 2.174, "Barcelona"),
+    "アムステルダム": (52.373, 4.893, "Amsterdam"),
+    "オスロ": (59.914, 10.743, "Oslo"),
+    "台北": (25.043, 121.518, "Taipei"),
     "東京": (35.682, 139.757, "Tokyo"),
     "箱根": (35.232, 139.029, "Hakone"),
     "ロンドン": (51.507, -0.128, "London"),
@@ -82,6 +103,10 @@ PLACES = {
 }
 
 REGIONS = {
+    "ES": ("スペイン", "Spain"),
+    "NL": ("オランダ", "Netherlands"),
+    "NO": ("ノルウェー", "Norway"),
+    "TW": ("台湾", "Taiwan"),
     "JP": ("日本", "Japan"),
     "global": ("全世界", "Global"),
     "US": ("米国", "United States"),
@@ -93,6 +118,11 @@ REGIONS = {
 }
 
 PUBLISHERS = {
+    "IGN-ES": ("スペイン国土地理院（IGN）", "National Geographic Institute of Spain (IGN)"),
+    "ICGC": ("カタルーニャ地図地質研究所（ICGC）", "Cartographic and Geological Institute of Catalonia (ICGC)"),
+    "PDOK": ("オランダ公共地理情報サービス（PDOK）", "PDOK Netherlands"),
+    "Kartverket": ("ノルウェー地図庁（Kartverket）", "Norwegian Mapping Authority (Kartverket)"),
+    "NLSC": ("台湾国土測絵中心（NLSC）", "National Land Surveying and Mapping Center (NLSC)"),
     "GSI": ("国土地理院", "Geospatial Information Authority of Japan (GSI)"),
     "GSJ": ("産総研 地質調査総合センター", "Geological Survey of Japan (GSJ), AIST"),
     "OSMF": ("OpenStreetMap財団", "OpenStreetMap Foundation"),
@@ -110,7 +140,7 @@ TAGS = {
     "空中写真": ("空中・衛星画像", "Aerial and satellite imagery"),
     "地形": ("地形", "Terrain"),
     "地質": ("地質", "Geology"),
-    "archive": ("年代別・歴史資料", "Historical imagery"),
+    "archive": ("年代別・歴史資料", "Historical maps and imagery"),
     "osm": ("OpenStreetMap（OSM）", "OpenStreetMap (OSM)"),
 }
 
@@ -170,4 +200,44 @@ TILES += (
               "WEBMERCATOR/{z}/{y}/{x}.png", (0, 18, 15), "BKG", "DE",
               "https://sgx.geodatenzentrum.de/web_public/gdz/dokumentation/deu/topplusopen.pdf",
               "ベルリン", "© BKG · TopPlusOpen"),
+)
+
+ICGC_RELIEF = "https://geoserveis.icgc.cat/icgc_ombres_muntanya/noutm/wmts/"
+ICGC_SOURCE = (
+    "https://www.icgc.cat/en/Geoinformation-and-Maps/Online-services-Geoservices/"
+    "WMS-and-tiles-Reference-cartography/Fast-WMSWMTS-shaded-relief/"
+    "WMTS-shaded-relief-non-UTM-coordinates"
+)
+PDOK_SOURCE = "https://www.pdok.nl/ogc-webservices/-/article/pdok-luchtfoto-rgb-open-"
+NLSC_SOURCE = "https://maps.nlsc.gov.tw/S09SOA/pro/Wmts_ajax_main.jsp"
+
+TILES += (
+    worldwide("IGN España | PNOA 最新オルソ画像", "IGN Spain | PNOA Current Orthophotos", "空中写真",
+              "https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/{z}/{x}/{-y}.jpeg",
+              (0, 19, 15), "IGN-ES", "ES", "https://pnoa.ign.es/pnoa-imagen/visualizadores-y-servicios-web",
+              "マドリード", "PNOA provided by © National Geographic Institute of Spain"),
+    worldwide("ICGC | カタルーニャ地形図", "ICGC | Catalonia Topographic Map", "地形",
+              "https://geoserveis.icgc.cat/icc_mapesmultibase/noutm/wmts/topo/GRID3857/{z}/{x}/{y}.jpeg",
+              (7, 18, 14), "ICGC", "ES", "https://www.icgc.cat/", "バルセロナ", "© ICGC"),
+    worldwide("ICGC | カタルーニャオルソ画像", "ICGC | Catalonia Orthophotos", "空中写真",
+              "https://geoserveis.icgc.cat/icc_mapesmultibase/noutm/wmts/orto/GRID3857/{z}/{x}/{y}.jpeg",
+              (7, 19, 15), "ICGC", "ES", "https://www.icgc.cat/", "バルセロナ", "© ICGC"),
+    worldwide("ICGC | カタルーニャ陰影起伏図", "ICGC | Catalonia Hillshade", "地形",
+              ICGC_RELIEF + "ombres_tclar/GRID3857/{z}/{x}/{y}.jpeg",
+              (7, 17, 12), "ICGC", "ES", ICGC_SOURCE, "バルセロナ", "© ICGC"),
+    worldwide("PDOK | オランダ空中写真 25 cm", "PDOK | Netherlands Aerial Imagery 25 cm", "空中写真",
+              "https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_ortho25/EPSG:3857/{z}/{x}/{y}.jpeg",
+              (6, 19, 15), "PDOK", "NL", PDOK_SOURCE, "アムステルダム", "Beeldmateriaal via PDOK"),
+    worldwide("Kartverket | ノルウェー地形図", "Kartverket | Norway Topographic Map", "地形",
+              "https://cache.kartverket.no/v1/wmts/1.0.0/topo/default/webmercator/{z}/{y}/{x}.png",
+              (0, 18, 14), "Kartverket", "NO", "https://cache.kartverket.no/", "オスロ", "© Kartverket"),
+    worldwide("Kartverket | ノルウェー地形図 グレー", "Kartverket | Norway Topographic Map Grayscale", "地形",
+              "https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png",
+              (0, 18, 14), "Kartverket", "NO", "https://cache.kartverket.no/", "オスロ", "© Kartverket"),
+    worldwide("NLSC | 台湾電子地図", "NLSC | Taiwan e-Map Open Data", "地図",
+              "https://wmts.nlsc.gov.tw/wmts/EMAP6_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}",
+              (0, 15, 14), "NLSC", "TW", NLSC_SOURCE, "台北", "© NLSC"),
+    worldwide("NLSC | 台湾電子地図 等高線付き", "NLSC | Taiwan e-Map with Contours Open Data", "地形",
+              "https://wmts.nlsc.gov.tw/wmts/EMAP5_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}",
+              (0, 15, 14), "NLSC", "TW", NLSC_SOURCE, "台北", "© NLSC"),
 )
