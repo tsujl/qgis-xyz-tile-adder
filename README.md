@@ -1,22 +1,25 @@
 # XYZ Tile Adder
 
-国土地理院の地図・空中写真・地形図と、産総研の20万分の1日本シームレス地質図V2を、QGISのXYZタイル接続としてまとめて登録するプラグインです。
+[English README](README.en.md)
 
-## インストール
+日本と海外のラスタータイルをプレビューし、QGISのブラウザにXYZタイル接続としてまとめて登録するプラグインです。地理院タイルと日本シームレス地質図V2に加え、OpenStreetMap、NASA、米国、フランス、スイス、オーストリア、ドイツ、オーストラリアの配信元を収録しています。
 
-配布ファイル：[XYZ-Tile-Adder-v0.1.0.zip](XYZ-Tile-Adder-v0.1.0.zip)
-1. QGISの「プラグインの管理とインストール」から「ZIPからインストール」を選び、配布ZIPを指定します。
-2. 「プラグイン」→「XYZ Tile Adder」→「XYZ Tile Adder」を開きます。
-3. プレビューと名前を見て目的のタイルにチェックを入れ、「追加」を押します。
-4. ブラウザの「XYZ Tiles」から登録された接続をダブルクリックすると、プロジェクトに表示できます。
+## インストールと使い方
 
-対象はQGIS 3.44～4.xです。登録は現在のQGISプロファイルに保存されます。同じURLが登録済みの場合は再登録を省き、接続名だけが衝突する場合は連番を付けます。
+1. [XYZ-Tile-Adder-v0.2.0.zip](XYZ-Tile-Adder-v0.2.0.zip) をダウンロードし、QGISの「プラグインの管理とインストール」→「ZIPからインストール」で選びます。対象はQGIS 3.44～4.xです。
+2. 「プラグイン」→「XYZ Tile Adder」→「XYZ Tile Adder」を開きます。右上で日本語と英語を切り替えられます。
+3. 「国・地域」「配信元」「タグ」のタブで絞り込みます。複数タブの条件を組み合わせられます。OSMは「タグ」→「OpenStreetMap（OSM）」で表示できます。
+4. タイルにチェックを入れて「追加」を押します。絞り込みで一時的に非表示になった項目も、チェックしていれば追加対象です。
+5. ブラウザの「XYZ Tiles」から接続をダブルクリックすると、現在のプロジェクトに表示できます。
 
-プレビューは東京または箱根のタイルを各配信元から読み込みます。オフラインや配信範囲外で画像を表示できない場合も、接続の登録はできます。年代別空中写真の収録範囲は、年代によって異なります。
+同じURLの接続は重複登録せず、同名でURLが異なる場合は連番を付けます。既存接続の名前は言語を切り替えても変わりません。
 
-## データの出典
+## 配信元と出典
 
-- [国土地理院・地理院タイル一覧](https://maps.gsi.go.jp/development/ichiran.html)
-- [産総研 地質調査総合センター・日本シームレス地質図V2](https://gbank.gsj.jp/seamless/use.html)
+プレビューは表示中の行について配信元から読み込みます。プレビュー地点と配信元のリンクは各項目で確認できます。日本の年代別空中写真は年代によって収録範囲が異なります。
 
-地図を公表・共有する際は、配信元が指定する出典を地図に記載してください。色別標高図の海域部および写真の一部には追加の出典表記があります。
+地図を利用する際は、地図上に配信元指定の出典を表示してください。OpenStreetMapは「© OpenStreetMap contributors」を表示し、[公開タイルの利用方針](https://operations.osmfoundation.org/policies/tiles/)に従ってください。地理院の写真や色別標高図では範囲によって追加の出典表記が必要です。
+
+- [国土地理院](https://maps.gsi.go.jp/development/ichiran.html)・[産総研 地質調査総合センター](https://gbank.gsj.jp/seamless/use.html)
+- [OpenStreetMap](https://www.openstreetmap.org/copyright)・[NASA Earthdata](https://nasa-gibs.github.io/gibs-api-docs/)・[USGS](https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map)
+- [IGN France](https://cartes.gouv.fr/explorer-les-cartes/)・[swisstopo](https://docs.geo.admin.ch/visualize-data/xyz.html)・[basemap.at](https://basemap.at/)・[BKG](https://sgx.geodatenzentrum.de/web_public/gdz/dokumentation/deu/topplusopen.pdf)・[Geoscience Australia](https://www.ga.gov.au/scientific-topics/national-location-information/topographic-maps)
