@@ -83,6 +83,14 @@ TILES = (
 )
 
 PLACES = {
+    "珠洲": (37.440, 137.302, "Suzu"),
+    "輪島": (37.396, 136.895, "Wajima"),
+    "門前": (37.287, 136.766, "Monzen"),
+    "穴水": (37.231, 136.906, "Anamizu"),
+    "七尾": (37.043, 136.966, "Nanao"),
+    "プラハ": (50.087, 14.421, "Prague"),
+    "ブエノスアイレス": (-34.604, -58.382, "Buenos Aires"),
+    "シドニー": (-33.859, 151.208, "Sydney"),
     "大阪": (34.687, 135.526, "Osaka"),
     "荒川": (35.768, 139.825, "Arakawa River"),
     "マドリード": (40.417, -3.704, "Madrid"),
@@ -103,6 +111,8 @@ PLACES = {
 }
 
 REGIONS = {
+    "CZ": ("チェコ", "Czechia"),
+    "AR": ("アルゼンチン", "Argentina"),
     "ES": ("スペイン", "Spain"),
     "NL": ("オランダ", "Netherlands"),
     "NO": ("ノルウェー", "Norway"),
@@ -118,6 +128,9 @@ REGIONS = {
 }
 
 PUBLISHERS = {
+    "CUZK": ("チェコ測量地籍局（ČÚZK）", "Czech Office for Surveying, Mapping and Cadastre (ČÚZK)"),
+    "IGN-AR": ("アルゼンチン国土地理院（IGN）", "National Geographic Institute of Argentina (IGN)"),
+    "NSW": ("ニューサウスウェールズ州 Spatial Services", "NSW Spatial Services"),
     "IGN-ES": ("スペイン国土地理院（IGN）", "National Geographic Institute of Spain (IGN)"),
     "ICGC": ("カタルーニャ地図地質研究所（ICGC）", "Cartographic and Geological Institute of Catalonia (ICGC)"),
     "PDOK": ("オランダ公共地理情報サービス（PDOK）", "PDOK Netherlands"),
@@ -140,6 +153,7 @@ TAGS = {
     "空中写真": ("空中・衛星画像", "Aerial and satellite imagery"),
     "地形": ("地形", "Terrain"),
     "地質": ("地質", "Geology"),
+    "disaster": ("災害記録", "Disaster imagery"),
     "archive": ("年代別・歴史資料", "Historical maps and imagery"),
     "osm": ("OpenStreetMap（OSM）", "OpenStreetMap (OSM)"),
 }
@@ -240,4 +254,58 @@ TILES += (
     worldwide("NLSC | 台湾電子地図 等高線付き", "NLSC | Taiwan e-Map with Contours Open Data", "地形",
               "https://wmts.nlsc.gov.tw/wmts/EMAP5_OPENDATA/default/GoogleMapsCompatible/{z}/{y}/{x}",
               (0, 15, 14), "NLSC", "TW", NLSC_SOURCE, "台北", "© NLSC"),
+)
+
+ARGENMAP_SOURCE = "https://www.ign.gob.ar/NuestrasActividades/InformacionGeoespacial/ServiciosOGC"
+ARGENMAP_TMS = "https://wms.ign.gob.ar/geoserver/gwc/service/tms/1.0.0/"
+NATIONAL_MAP_SOURCE = "https://www.usgs.gov/faqs/what-are-base-map-services-or-urls-used-national-map"
+
+TILES += (
+    worldwide("ČÚZK | チェコ オルソ画像", "ČÚZK | Czech Orthophotos", "空中写真",
+              "https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer/tile/{z}/{y}/{x}",
+              (0, 20, 15), "CUZK", "CZ", "https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer",
+              "プラハ", "© ČÚZK"),
+    worldwide("NSW | ニューサウスウェールズ州 空中写真", "NSW | New South Wales Imagery", "空中写真",
+              "https://portal.spatial.nsw.gov.au/aid/tile/rest/services/NSWWebImagery/MapServer/tile/{z}/{y}/{x}",
+              (0, 19, 15), "NSW", "AU", "https://portal.spatial.nsw.gov.au/aid/tile/rest/services/NSWWebImagery/MapServer",
+              "シドニー", "NSW Spatial Services"),
+    worldwide("USGS | 陰影起伏図", "USGS | Shaded Relief", "地形",
+              USGS + "USGSShadedReliefOnly/MapServer/tile/{z}/{y}/{x}", (0, 16, 13), "USGS", "US",
+              NATIONAL_MAP_SOURCE, "ヨセミテ", "USGS The National Map"),
+    worldwide("USGS | 水系図", "USGS | Hydrography", "地図",
+              USGS + "USGSHydroCached/MapServer/tile/{z}/{y}/{x}", (0, 16, 13), "USGS", "US",
+              NATIONAL_MAP_SOURCE, "ヨセミテ", "USGS The National Map"),
+)
+
+TILES += tuple(
+    worldwide(f"IGN Argentina | Argenmap {japanese}", f"IGN Argentina | Argenmap {english}", category,
+              ARGENMAP_TMS + layer + "@EPSG%3A3857@png/{z}/{x}/{-y}.png",
+              (0, 18, 13), "IGN-AR", "AR", ARGENMAP_SOURCE, "ブエノスアイレス",
+              "© Instituto Geográfico Nacional de la República Argentina")
+    for japanese, english, category, layer in (
+        ("標準地図", "Standard", "地図", "capabaseargenmap"),
+        ("グレー", "Grayscale", "地図", "mapabase_gris"),
+        ("地形図", "Topographic", "地形", "mapabase_topo"),
+        ("ダーク", "Dark", "地図", "argenmap_oscuro"),
+        ("ハイブリッド", "Hybrid", "地図", "mapabase_hibrido"),
+    )
+)
+
+TILES += tuple(
+    gsi(f"能登半島地震 {district} 正射画像（2024-01-{day}）",
+        f"Noto Peninsula Earthquake – {english} Orthophotos (2024-01-{day})", "空中写真",
+        layer + "/{z}/{x}/{y}.png", 10, 18, 15, place, tags=("disaster",))
+    for district, english, place, day, layer in (
+        ("輪島東", "East Wajima", "輪島", "02", "20240102noto_wazimahigashi_0102do"),
+        ("珠洲", "Suzu", "珠洲", "05", "20240102_noto_suzu_0105do"),
+        ("輪島中", "Central Wajima", "輪島", "05", "20240102_noto_wazimanaka_0105do"),
+        ("穴水", "Anamizu", "穴水", "05", "20240102_noto_anamizu_0105do"),
+        ("七尾", "Nanao", "七尾", "05", "20240102_noto_nanao_0105do"),
+        ("輪島中", "Central Wajima", "輪島", "11", "20240102noto_wazimanaka_0111do"),
+        ("輪島西", "West Wajima", "門前", "11", "20240102noto_wazimanishi_0111do"),
+        ("穴水", "Anamizu", "穴水", "11", "20240102noto_anamizu_0111do"),
+        ("輪島東", "East Wajima", "輪島", "14", "20240102noto_wazimahigashi_0114do"),
+        ("穴水", "Anamizu", "穴水", "14", "20240102noto_anamizu_0114do"),
+        ("穴水", "Anamizu", "穴水", "17", "20240102noto_anamizu_0117do"),
+    )
 )

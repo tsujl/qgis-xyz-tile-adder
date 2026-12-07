@@ -1,13 +1,14 @@
 [general]
 name=XYZ Tile Adder
 description=Browse, preview, and add XYZ tiles from Japan and around the world.
-version=0.3.0
+version=0.4.0
 qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
 supportsQt6=True
 author=tsujl
 email=
 category=Web
+icon=icon.png
 experimental=True
 about=Filter a bilingual catalog by coverage, publisher, and tags, then register selected tiles in the QGIS Browser.
 homepage=https://github.com/tsujl/qgis-xyz-tile-adder

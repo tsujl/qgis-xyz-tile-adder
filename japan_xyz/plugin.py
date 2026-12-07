@@ -1,6 +1,8 @@
+from pathlib import Path
+
 from qgis.core import QgsNetworkAccessManager, QgsNetworkRequestParameters, QgsSettings
 from qgis.PyQt.QtCore import QLocale, QTimer, QUrl, Qt
-from qgis.PyQt.QtGui import QPixmap
+from qgis.PyQt.QtGui import QIcon, QPixmap
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 from qgis.PyQt.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel,
@@ -16,9 +18,10 @@ from .catalog import PLACES, PUBLISHERS, REGIONS, TAGS, TILES
 
 
 TITLE = "XYZ Tile Adder"
+ICON_PATH = str(Path(__file__).with_name("icon.png"))
 CONNECTIONS = "connections/xyz/items"
 LANGUAGE_KEY = "plugins/japan_xyz/language"
-USER_AGENT = "XYZTileAdder/0.3.0 (QGIS plugin; +https://github.com/tsujl/qgis-xyz-tile-adder)"
+USER_AGENT = "XYZTileAdder/0.4.0 (QGIS plugin; +https://github.com/tsujl/qgis-xyz-tile-adder)"
 
 
 class JapanXyzPlugin:
@@ -26,12 +29,14 @@ class JapanXyzPlugin:
         self.iface = iface
 
     def initGui(self):
-        self.action = QAction(TITLE, self.iface.mainWindow())
+        self.action = QAction(QIcon(ICON_PATH), TITLE, self.iface.mainWindow())
         self.action.triggered.connect(self.open_catalog)
         self.iface.addPluginToMenu(TITLE, self.action)
+        self.iface.addToolBarIcon(self.action)
 
     def unload(self):
         self.iface.removePluginMenu(TITLE, self.action)
+        self.iface.removeToolBarIcon(self.action)
         self.action.deleteLater()
 
     def open_catalog(self):
@@ -54,6 +59,7 @@ class TileCatalog(QDialog):
             LANGUAGE_KEY, "ja" if QLocale().name().startswith("ja") else "en",
         )
         self.setWindowTitle(TITLE)
+        self.setWindowIcon(QIcon(ICON_PATH))
         self.resize(790, 700)
 
         layout = QVBoxLayout(self)
