@@ -1,0 +1,15 @@
+[general]
+name=XYZ Tile Adder
+description=地理院タイルや日本シームレス地質図をプレビューして、XYZタイル接続をまとめて登録します。
+version=0.1.0
+qgisMinimumVersion=3.44
+qgisMaximumVersion=4.99
+supportsQt6=True
+author=tsujl
+email=
+category=Web
+experimental=True
+about=地図、空中写真、地形、地質のタイルカタログです。選択した接続をQGISのブラウザに追加します。
+homepage=https://github.com/tsujl/qgis-xyz-tile-adder
+repository=https://github.com/tsujl/qgis-xyz-tile-adder
+tracker=https://github.com/tsujl/qgis-xyz-tile-adder/issues
