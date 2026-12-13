@@ -6,7 +6,7 @@
 
 ## インストールと使い方
 
-1. [XYZ-Tile-Adder-v0.4.0.zip](XYZ-Tile-Adder-v0.4.0.zip) をダウンロードし、QGISの「プラグインの管理とインストール」→「ZIPからインストール」で選びます。対象はQGIS 3.44～4.xです。
+1. [配布ZIP](https://github.com/tsujl/qgis-xyz-tile-adder/releases/latest)をダウンロードし、QGISの「プラグインの管理とインストール」→「ZIPからインストール」で選びます。対象はQGIS 3.44～4.xです。
 2. 「プラグイン」→「XYZ Tile Adder」→「XYZ Tile Adder」を開きます。ツールバーの地図と＋のアイコンからも開けます。右上で日本語と英語を切り替えられます。
 3. 「国・地域」「配信元」「タグ」のタブで絞り込みます。複数タブの条件を組み合わせられます。OSMは「タグ」→「OpenStreetMap（OSM）」で表示できます。
 4. タイルにチェックを入れて「追加」を押します。絞り込みで一時的に非表示になった項目も、チェックしていれば追加対象です。
@@ -25,3 +25,7 @@
 - [IGN France](https://cartes.gouv.fr/explorer-les-cartes/)・[swisstopo](https://docs.geo.admin.ch/visualize-data/xyz.html)・[basemap.at](https://basemap.at/)・[BKG](https://sgx.geodatenzentrum.de/web_public/gdz/dokumentation/deu/topplusopen.pdf)・[Geoscience Australia](https://www.ga.gov.au/scientific-topics/national-location-information/topographic-maps)
 - [スペイン IGN / PNOA](https://pnoa.ign.es/pnoa-imagen/visualizadores-y-servicios-web)・[カタルーニャ ICGC](https://www.icgc.cat/)・[オランダ PDOK](https://www.pdok.nl/ogc-webservices/-/article/pdok-luchtfoto-rgb-open-)・[ノルウェー Kartverket](https://cache.kartverket.no/)・[台湾 NLSC](https://maps.nlsc.gov.tw/S09SOA/pro/Wmts_ajax_main.jsp)
 - [チェコ ČÚZK](https://ags.cuzk.gov.cz/arcgis1/rest/services/ORTOFOTO_WM/MapServer)・[アルゼンチン IGN](https://www.ign.gob.ar/NuestrasActividades/InformacionGeoespacial/ServiciosOGC)・[ニューサウスウェールズ州 Spatial Services](https://portal.spatial.nsw.gov.au/aid/tile/rest/services/NSWWebImagery/MapServer)
+
+## ライセンス
+
+プラグインのソースコードは GPL-2.0-or-later です。[ライセンス全文](LICENSE)・[第三者素材と地図タイルの出典](THIRD_PARTY_NOTICES.md)

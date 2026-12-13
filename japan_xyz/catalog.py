@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+
 from dataclasses import dataclass
 from math import asinh, pi, radians, tan
 
