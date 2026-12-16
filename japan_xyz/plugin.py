@@ -23,7 +23,7 @@ TITLE = "XYZ Tile Adder"
 ICON_PATH = str(Path(__file__).with_name("icon.png"))
 CONNECTIONS = "connections/xyz/items"
 LANGUAGE_KEY = "plugins/japan_xyz/language"
-USER_AGENT = "XYZTileAdder/1.0.0 (QGIS plugin; +https://github.com/tsujl/qgis-xyz-tile-adder)"
+USER_AGENT = "XYZTileAdder/1.0.1 (QGIS plugin; +https://github.com/tsujl/qgis-xyz-tile-adder)"
 
 
 class JapanXyzPlugin:
