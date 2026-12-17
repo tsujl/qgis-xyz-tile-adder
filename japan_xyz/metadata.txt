@@ -1,7 +1,7 @@
 [general]
 name=XYZ Tile Adder
 description=Browse, preview, and add XYZ tiles from Japan and around the world.
-version=1.0.1
+version=1.1.0
 qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
 supportsQt6=True
@@ -10,9 +10,9 @@ email=tsujimori.ritsuki.q1@dc.tohoku.ac.jp
 category=Web
 icon=icon.png
 experimental=False
-about=Filter a bilingual catalog by coverage, publisher, and tags, then register selected tiles in the QGIS Browser.
+about=Search and filter a bilingual catalog of 84 map tiles, switch between list, card, and thumbnail views, then register selected tiles in the QGIS Browser.
 homepage=https://github.com/tsujl/qgis-xyz-tile-adder
 repository=https://github.com/tsujl/qgis-xyz-tile-adder
 tracker=https://github.com/tsujl/qgis-xyz-tile-adder/issues
-tags=xyz tiles,basemap,aerial imagery,Japan
-changelog=1.0.1: Marked as non-experimental.
+tags=xyz tiles,basemap,aerial imagery,Japan,terrain,satellite imagery
+changelog=1.1.0: Expanded the catalog to 84 tiles; added bilingual partial-match search and list, card, and thumbnail views.

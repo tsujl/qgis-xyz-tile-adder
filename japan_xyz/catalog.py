@@ -25,9 +25,16 @@ class Tile:
     publisher: str = "GSI"
     tags: tuple = ()
     english_credit: str = ""
+    description: str = ""
+    english_description: str = ""
 
     def display_name(self, language):
         return self.name if language == "ja" else self.english_name
+
+    def display_description(self, language):
+        if language == "ja":
+            return self.description
+        return self.english_description
 
     def preview_url(self):
         latitude, longitude = PLACES[self.preview_place][:2]
@@ -148,6 +155,10 @@ PUBLISHERS = {
     "basemap.at": ("basemap.at", "basemap.at"),
     "GA": ("オーストラリア地球科学機構", "Geoscience Australia"),
     "BKG": ("ドイツ連邦地図測地庁（BKG）", "German Federal Agency for Cartography and Geodesy (BKG)"),
+    "Esri": ("Esri", "Esri"),
+    "EOX": ("EOX IT Services", "EOX IT Services"),
+    "OpenTopoMap": ("OpenTopoMap", "OpenTopoMap"),
+    "OSM-FR": ("OpenStreetMap France", "OpenStreetMap France"),
 }
 
 TAGS = {
@@ -158,6 +169,15 @@ TAGS = {
     "disaster": ("災害記録", "Disaster imagery"),
     "archive": ("年代別・歴史資料", "Historical maps and imagery"),
     "osm": ("OpenStreetMap（OSM）", "OpenStreetMap (OSM)"),
+    "satellite": ("衛星画像", "Satellite imagery"),
+    "overlay": ("透過オーバーレイ", "Transparent overlay"),
+    "cycling": ("自転車", "Cycling"),
+    "ocean": ("海洋・海底地形", "Ocean and bathymetry"),
+    "light": ("明色", "Light style"),
+    "dark": ("暗色", "Dark style"),
+    "open": ("オープンライセンス", "Open licence"),
+    "noncommercial": ("非商用向け", "Non-commercial use"),
+    "terms": ("配信元の利用条件を確認", "Check provider terms"),
 }
 
 OSM_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -168,10 +188,12 @@ IGN_GRID = "&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x
 SWISS = "https://wmts.geo.admin.ch/1.0.0/"
 
 
-def worldwide(name, english, category, url, zooms, publisher, region, source, place, credit, tags=()):
+def worldwide(name, english, category, url, zooms, publisher, region, source, place, credit,
+              tags=(), description="", english_description=""):
     minimum, maximum, preview = zooms
     return Tile(name, category, url, minimum, maximum, PUBLISHERS[publisher][0], source,
-                preview, place, credit, english, region, publisher, tags, credit)
+                preview, place, credit, english, region, publisher, tags, credit,
+                description, english_description)
 
 
 TILES += (
@@ -291,6 +313,201 @@ TILES += tuple(
         ("ダーク", "Dark", "地図", "argenmap_oscuro"),
         ("ハイブリッド", "Hybrid", "地図", "mapabase_hibrido"),
     )
+)
+
+
+def tile_search_text(tile):
+    """Return a bilingual, normalized search index for a catalog entry."""
+    tag_keys = (tile.category, *tile.tags)
+    values = [
+        tile.name,
+        tile.english_name,
+        tile.source,
+        tile.credit,
+        tile.english_credit,
+        tile.description,
+        tile.english_description,
+        *REGIONS.get(tile.region, (tile.region, tile.region)),
+        *PUBLISHERS.get(tile.publisher, (tile.publisher, tile.publisher)),
+    ]
+    for key in tag_keys:
+        values.extend(TAGS.get(key, (key, key)))
+    return " ".join(str(value).casefold() for value in values if value)
+
+
+ESRI_SOURCE = "https://www.arcgis.com/home/group.html?id=702026e41f6641fb85da88efe79dc166"
+ESRI_BASE = "https://server.arcgisonline.com/ArcGIS/rest/services/"
+EOX_SOURCE = "https://maps.eox.at/"
+OSM_FR_TERMS = "https://www.openstreetmap.fr/fonds-de-carte/"
+
+TILES += (
+    worldwide(
+        "OpenStreetMap France", "OpenStreetMap France", "地図",
+        "https://a.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png", (0, 20, 14),
+        "OSM-FR", "global", OSM_FR_TERMS, "パリ",
+        "© OpenStreetMap contributors, tiles by OpenStreetMap France",
+        ("osm", "noncommercial"),
+        "フランス語圏を意識したOSM背景地図。公開・非営利での適度な利用向け。",
+        "An OSM basemap with a French-oriented style; intended for moderate public, non-profit use.",
+    ),
+    worldwide(
+        "Humanitarian OpenStreetMap", "Humanitarian OpenStreetMap", "地図",
+        "https://a.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", (0, 20, 14),
+        "OSM-FR", "global", OSM_FR_TERMS, "ロンドン",
+        "© OpenStreetMap contributors, Humanitarian OpenStreetMap Team, OpenStreetMap France",
+        ("osm", "noncommercial"),
+        "道路や建物を強調した人道支援向けのOSMスタイル。",
+        "A humanitarian OSM style emphasizing roads and buildings.",
+    ),
+    worldwide(
+        "CyclOSM 自転車地図", "CyclOSM Cycling Map", "地図",
+        "https://a.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", (0, 20, 14),
+        "OSM-FR", "global", OSM_FR_TERMS, "ロンドン",
+        "CyclOSM, map data © OpenStreetMap contributors",
+        ("osm", "cycling", "noncommercial"),
+        "自転車経路、道路種別、地形表現を重視したOSM背景地図。",
+        "An OSM basemap focused on cycling routes, road classes, and terrain.",
+    ),
+    worldwide(
+        "OpenTopoMap 地形図", "OpenTopoMap Topographic Map", "地形",
+        "https://a.tile.opentopomap.org/{z}/{x}/{y}.png", (0, 17, 14),
+        "OpenTopoMap", "global", "https://opentopomap.org/about", "ツェルマット",
+        "Map data © OpenStreetMap contributors, SRTM; map style © OpenTopoMap (CC BY-SA)",
+        ("osm", "open"),
+        "OSMとSRTMを用いた等高線・陰影付きの世界地形図。",
+        "A global topographic map with contours and hillshade based on OSM and SRTM.",
+    ),
+)
+
+TILES += (
+    worldwide(
+        "Esri | World Imagery", "Esri | World Imagery", "空中写真",
+        ESRI_BASE + "World_Imagery/MapServer/tile/{z}/{y}/{x}", (0, 19, 14),
+        "Esri", "global", ESRI_SOURCE, "東京",
+        "Esri, Vantor, Earthstar Geographics, and the GIS User Community",
+        ("satellite", "terms"),
+        "世界を覆う高解像度の衛星・空中写真。利用時はEsriの条件と表示クレジットを確認。",
+        "Global high-resolution satellite and aerial imagery; check Esri terms and service credits.",
+    ),
+    worldwide(
+        "Esri | World Street Map", "Esri | World Street Map", "地図",
+        ESRI_BASE + "World_Street_Map/MapServer/tile/{z}/{y}/{x}", (0, 19, 14),
+        "Esri", "global", ESRI_SOURCE, "東京", "Sources: Esri and data providers",
+        ("terms",), "道路と地名を中心とした世界標準地図。", "A global street and place-name basemap.",
+    ),
+    worldwide(
+        "Esri | World Topographic Map", "Esri | World Topographic Map", "地形",
+        ESRI_BASE + "World_Topo_Map/MapServer/tile/{z}/{y}/{x}", (0, 19, 14),
+        "Esri", "global", ESRI_SOURCE, "ツェルマット", "Sources: Esri and data providers",
+        ("terms",), "地形、土地被覆、道路、水系を組み合わせた世界地形図。",
+        "A global topographic basemap combining terrain, land cover, roads, and hydrography.",
+    ),
+    worldwide(
+        "Esri | World Hillshade", "Esri | World Hillshade", "地形",
+        ESRI_BASE + "Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}", (0, 16, 13),
+        "Esri", "global", ESRI_SOURCE, "ツェルマット", "Sources: Esri and elevation data providers",
+        ("terms",), "注記を含まない世界陰影起伏図。", "An unlabeled global hillshade layer.",
+    ),
+    worldwide(
+        "Esri | Light Gray Canvas", "Esri | Light Gray Canvas", "地図",
+        ESRI_BASE + "Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}", (0, 16, 13),
+        "Esri", "global", ESRI_SOURCE, "ロンドン", "Esri, HERE, Garmin, © OpenStreetMap contributors",
+        ("light", "terms"), "主題図の背景に向く淡いグレーの地図。", "A light-gray canvas for thematic mapping.",
+    ),
+    worldwide(
+        "Esri | Dark Gray Canvas", "Esri | Dark Gray Canvas", "地図",
+        ESRI_BASE + "Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}", (0, 16, 13),
+        "Esri", "global", ESRI_SOURCE, "ロンドン", "Esri, HERE, Garmin, © OpenStreetMap contributors",
+        ("dark", "terms"), "明るい主題データを重ねやすい暗色背景地図。", "A dark canvas for bright thematic overlays.",
+    ),
+    worldwide(
+        "Esri | Transportation", "Esri | Transportation Overlay", "地図",
+        ESRI_BASE + "Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", (0, 19, 14),
+        "Esri", "global", ESRI_SOURCE, "東京", "Esri, HERE, Garmin, © OpenStreetMap contributors",
+        ("overlay", "terms"), "衛星画像などに重ねる透過道路オーバーレイ。", "A transparent road overlay for imagery basemaps.",
+    ),
+    worldwide(
+        "Esri | Boundaries and Places", "Esri | Boundaries and Places Overlay", "地図",
+        ESRI_BASE + "Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", (0, 19, 14),
+        "Esri", "global", ESRI_SOURCE, "東京", "Esri, HERE, Garmin, © OpenStreetMap contributors",
+        ("overlay", "terms"), "衛星画像などに重ねる境界・地名の透過オーバーレイ。", "A transparent boundaries and labels overlay.",
+    ),
+    worldwide(
+        "Esri | Ocean Basemap", "Esri | Ocean Basemap", "地形",
+        ESRI_BASE + "Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}", (0, 16, 9),
+        "Esri", "global", ESRI_SOURCE, "ニュージーランド", "Sources: Esri and ocean data providers",
+        ("ocean", "terms"), "海底地形と海洋注記を中心とした世界海洋図。", "A global ocean and bathymetric basemap.",
+    ),
+    worldwide(
+        "Esri | National Geographic World Map", "Esri | National Geographic World Map", "地形",
+        ESRI_BASE + "NatGeo_World_Map/MapServer/tile/{z}/{y}/{x}", (0, 16, 9),
+        "Esri", "global", ESRI_SOURCE, "ニュージーランド", "Sources: Esri and data providers",
+        ("terms",), "自然地理を強調したアトラス調の世界地図。", "An atlas-style world map emphasizing physical geography.",
+    ),
+)
+
+TILES += (
+    worldwide(
+        "EOX | Sentinel-2 Cloudless 2016", "EOX | Sentinel-2 Cloudless 2016", "空中写真",
+        "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg",
+        (0, 14, 10), "EOX", "global", EOX_SOURCE, "ニュージーランド",
+        "EOxCloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016)",
+        ("satellite", "open"), "雲を抑えた2016年のSentinel-2世界モザイク（約10 m）。",
+        "A cloud-reduced 2016 global Sentinel-2 mosaic at about 10 m resolution.",
+    ),
+    worldwide(
+        "EOX | Sentinel-2 Cloudless 2025", "EOX | Sentinel-2 Cloudless 2025", "空中写真",
+        "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg",
+        (0, 14, 10), "EOX", "global", "https://cloudless.eox.at/documentation/license", "ニュージーランド",
+        "EOxCloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)",
+        ("satellite", "noncommercial"), "雲を抑えた2025年のSentinel-2世界モザイク。無償利用は非商用向け。",
+        "A cloud-reduced 2025 global Sentinel-2 mosaic; free use is for non-commercial purposes.",
+    ),
+    worldwide(
+        "EOX | Terrain Light", "EOX | Terrain Light", "地形",
+        "https://tiles.maps.eox.at/wmts/1.0.0/terrain-light_3857/default/g/{z}/{y}/{x}.jpg",
+        (0, 16, 13), "EOX", "global", EOX_SOURCE, "ツェルマット",
+        "Terrain data © OpenStreetMap contributors and others; rendering © EOX",
+        ("light",), "地形表現を残した淡色の世界背景地図。", "A light global basemap retaining terrain context.",
+    ),
+    worldwide(
+        "PDOK | BRT 標準", "PDOK | BRT Standard", "地図",
+        "https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/standaard/EPSG:3857/{z}/{x}/{y}.png",
+        (0, 19, 14), "PDOK", "NL", "https://www.pdok.nl/achtergrondkaarten1", "アムステルダム", "Kadaster",
+        ("open",), "オランダの標準背景地図。", "The standard national basemap of the Netherlands.",
+    ),
+    worldwide(
+        "PDOK | BRT グレー", "PDOK | BRT Grayscale", "地図",
+        "https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/grijs/EPSG:3857/{z}/{x}/{y}.png",
+        (0, 19, 14), "PDOK", "NL", "https://www.pdok.nl/achtergrondkaarten1", "アムステルダム", "Kadaster",
+        ("open",), "オランダのグレー背景地図。", "A grayscale national basemap of the Netherlands.",
+    ),
+    worldwide(
+        "PDOK | BRT パステル", "PDOK | BRT Pastel", "地図",
+        "https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/pastel/EPSG:3857/{z}/{x}/{y}.png",
+        (0, 19, 14), "PDOK", "NL", "https://www.pdok.nl/achtergrondkaarten1", "アムステルダム", "Kadaster",
+        ("open", "light"), "主題図に重ねやすいオランダの淡色背景地図。", "A pastel Dutch basemap for thematic overlays.",
+    ),
+    worldwide(
+        "PDOK | BRT 水域", "PDOK | BRT Water", "地図",
+        "https://service.pdok.nl/brt/achtergrondkaart/wmts/v2_0/water/EPSG:3857/{z}/{x}/{y}.png",
+        (0, 19, 14), "PDOK", "NL", "https://www.pdok.nl/achtergrondkaarten1", "アムステルダム", "Kadaster",
+        ("open",), "水域を強調したオランダの背景地図。", "A Dutch basemap emphasizing water features.",
+    ),
+    worldwide(
+        "basemap.at | オーストリアオルソ画像", "basemap.at | Austria Orthophoto", "空中写真",
+        "https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/{z}/{y}/{x}.jpeg",
+        (0, 19, 15), "basemap.at", "AT", "https://basemap.at/", "ウィーン", "Data source: basemap.at",
+        ("open",), "オーストリア全域のオルソ画像。", "National orthophotography for Austria.",
+    ),
+    worldwide(
+        "BKG | TopPlusOpen カラー", "BKG | TopPlusOpen Color", "地図",
+        "https://sgx.geodatenzentrum.de/wmts_topplus_open/tile/1.0.0/web/default/WEBMERCATOR/{z}/{y}/{x}.png",
+        (0, 18, 14), "BKG", "DE",
+        "https://sgx.geodatenzentrum.de/web_public/gdz/dokumentation/deu/topplusopen.pdf",
+        "ベルリン", "© BKG · TopPlusOpen", ("open",),
+        "ドイツを中心に欧州を表示するカラー背景地図。", "A color basemap centered on Germany and Europe.",
+    ),
 )
 
 TILES += tuple(

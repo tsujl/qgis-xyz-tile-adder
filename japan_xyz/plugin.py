@@ -7,8 +7,8 @@ from qgis.PyQt.QtCore import QLocale, QTimer, QUrl, Qt
 from qgis.PyQt.QtGui import QIcon, QPixmap
 from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest
 from qgis.PyQt.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel,
-    QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout,
+    QLabel, QLineEdit, QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
 )
 
 try:
@@ -16,14 +16,15 @@ try:
 except ImportError:
     from qgis.PyQt.QtWidgets import QAction
 
-from .catalog import PLACES, PUBLISHERS, REGIONS, TAGS, TILES
+from .catalog import PLACES, PUBLISHERS, REGIONS, TAGS, TILES, tile_search_text
 
 
 TITLE = "XYZ Tile Adder"
 ICON_PATH = str(Path(__file__).with_name("icon.png"))
 CONNECTIONS = "connections/xyz/items"
 LANGUAGE_KEY = "plugins/japan_xyz/language"
-USER_AGENT = "XYZTileAdder/1.0.1 (QGIS plugin; +https://github.com/tsujl/qgis-xyz-tile-adder)"
+VIEW_KEY = "plugins/japan_xyz/view_mode"
+USER_AGENT = "XYZTileAdder/1.1.0 (QGIS plugin; +https://github.com/tsujl/qgis-xyz-tile-adder)"
 
 
 class JapanXyzPlugin:
@@ -62,7 +63,7 @@ class TileCatalog(QDialog):
         )
         self.setWindowTitle(TITLE)
         self.setWindowIcon(QIcon(ICON_PATH))
-        self.resize(790, 700)
+        self.resize(980, 760)
 
         layout = QVBoxLayout(self)
         header = QHBoxLayout()
@@ -75,6 +76,23 @@ class TileCatalog(QDialog):
         self.language_picker.setCurrentIndex(0 if self.language == "ja" else 1)
         header.addWidget(self.language_picker)
         layout.addLayout(header)
+
+        search_bar = QHBoxLayout()
+        self.search_label = QLabel(self)
+        search_bar.addWidget(self.search_label)
+        self.search = QLineEdit(self)
+        self.search.setClearButtonEnabled(True)
+        search_bar.addWidget(self.search, 1)
+        self.view_label = QLabel(self)
+        search_bar.addWidget(self.view_label)
+        self.view_picker = QComboBox(self)
+        self.view_picker.addItem("", "list")
+        self.view_picker.addItem("", "cards")
+        self.view_picker.addItem("", "thumbnails")
+        saved_view = self.settings.value(VIEW_KEY, "cards")
+        self.view_picker.setCurrentIndex(max(0, self.view_picker.findData(saved_view)))
+        search_bar.addWidget(self.view_picker)
+        layout.addLayout(search_bar)
 
         self.tabs = QTabWidget(self)
         self.filters = []
@@ -103,7 +121,10 @@ class TileCatalog(QDialog):
         self.scroll = QScrollArea(self)
         self.scroll.setWidgetResizable(True)
         content = QWidget(self.scroll)
-        rows = QVBoxLayout(content)
+        self.rows = QGridLayout(content)
+        self.rows.setContentsMargins(4, 4, 4, 4)
+        self.rows.setHorizontalSpacing(8)
+        self.rows.setVerticalSpacing(8)
         self.scroll.setWidget(content)
         layout.addWidget(self.scroll, 1)
 
@@ -118,38 +139,45 @@ class TileCatalog(QDialog):
 
         for tile in TILES:
             card = QWidget(content)
-            row = QHBoxLayout(card)
-            row.setContentsMargins(6, 3, 6, 3)
+            card.setObjectName("tileCard")
+            card.setStyleSheet(
+                "QWidget#tileCard { border: 1px solid palette(mid); border-radius: 4px; }"
+            )
+            row = QVBoxLayout(card)
+            row.setContentsMargins(8, 8, 8, 8)
+            row.setSpacing(5)
             preview = QLabel(card)
-            preview.setFixedSize(104, 88)
+            preview.setFixedSize(160, 100)
             preview.setAlignment(Qt.AlignmentFlag.AlignCenter)
-            row.addWidget(preview)
-            details = QVBoxLayout()
+            row.addWidget(preview, 0, Qt.AlignmentFlag.AlignHCenter)
             checkbox = QCheckBox(card)
             checkbox.toggled.connect(self.update_selection)
-            details.addWidget(checkbox)
+            row.addWidget(checkbox)
+            description = QLabel(card)
+            description.setWordWrap(True)
+            row.addWidget(description)
             source = QLabel(card)
             source.setOpenExternalLinks(True)
             source.setWordWrap(True)
-            details.addWidget(source)
+            row.addWidget(source)
             tags = QLabel(card)
             tags.setWordWrap(True)
-            details.addWidget(tags)
+            row.addWidget(tags)
             credit = QLabel(card)
             credit.setWordWrap(True)
-            details.addWidget(credit)
-            row.addLayout(details, 1)
-            rows.addWidget(card)
-            self.options.append((tile, checkbox, card, preview, source, tags, credit))
+            row.addWidget(credit)
+            row.addStretch(1)
+            self.options.append((tile, checkbox, card, preview, description, source, tags, credit))
 
         self.empty = QLabel(content)
-        rows.addWidget(self.empty)
-        rows.addStretch(1)
+        self.empty.setWordWrap(True)
         self.preview_timer = QTimer(self)
         self.preview_timer.setSingleShot(True)
         self.preview_timer.timeout.connect(self.load_visible_previews)
         self.scroll.verticalScrollBar().valueChanged.connect(self.schedule_previews)
         self.language_picker.currentIndexChanged.connect(self.change_language)
+        self.search.textChanged.connect(self.apply_filters)
+        self.view_picker.currentIndexChanged.connect(self.apply_view_mode)
         for picker, _, _, _ in self.filters:
             picker.currentIndexChanged.connect(self.apply_filters)
         self.translate()
@@ -172,7 +200,21 @@ class TileCatalog(QDialog):
         self.add_button.setText(self.tr_text("追加", "Add"))
         self.close_button.setText(self.tr_text("閉じる", "Close"))
         self.reset_button.setText(self.tr_text("絞り込みを解除", "Clear filters"))
-        self.empty.setText(self.tr_text("条件に一致するタイルがありません。", "No tiles match these filters."))
+        self.search_label.setText(self.tr_text("検索", "Search"))
+        self.view_label.setText(self.tr_text("表示", "View"))
+        self.search.setPlaceholderText(self.tr_text(
+            "名称・発行機関・国・説明・タグを検索（例：地理院、地形）",
+            "Search names, publishers, countries, descriptions, and tags",
+        ))
+        self.search.setAccessibleName(self.tr_text("タイルを検索", "Search tiles"))
+        self.view_picker.setAccessibleName(self.tr_text("表示方式", "View mode"))
+        view_names = (("一覧", "List"), ("サムネイル＋説明", "Cards"), ("サムネイル", "Thumbnails"))
+        for index, names in enumerate(view_names):
+            self.view_picker.setItemText(index, self.tr_text(*names))
+        self.empty.setText(self.tr_text(
+            "一致するタイルがありません。検索語を短くするか、絞り込みを解除してください。",
+            "No matching tiles. Try a shorter search or clear the filters.",
+        ))
         for index, (picker, choices, title, _) in enumerate(self.filters):
             selected = picker.currentData()
             picker.blockSignals(True)
@@ -185,21 +227,29 @@ class TileCatalog(QDialog):
             picker.blockSignals(False)
             self.tabs.setTabText(index, self.tr_text(*title))
 
-        for tile, _, _, preview, source, tags, credit in self.options:
+        for tile, _, card, preview, description, source, tags, credit in self.options:
             place = self.tr_text(tile.preview_place, PLACES[tile.preview_place][2])
             publisher = self.tr_text(*PUBLISHERS[tile.publisher])
             zoom = self.tr_text("ズーム", "Zoom")
             source.setText(f'<a href="{tile.source_url}">{publisher}</a> · {zoom} {tile.min_zoom}–{tile.max_zoom}')
             labels = (self.tr_text(*REGIONS[tile.region]), *(self.tr_text(*TAGS[key]) for key in (tile.category, *tile.tags)))
             tags.setText("  ·  ".join(labels))
+            detail_text = tile.display_description(self.language)
+            if not detail_text:
+                detail_text = self.tr_text(
+                    f"{publisher}が配信する{self.tr_text(*TAGS[tile.category])}タイル。",
+                    f"A {self.tr_text(*TAGS[tile.category]).lower()} tile published by {publisher}.",
+                )
+            description.setText(detail_text)
             credit.setText(self.tr_text(tile.credit, tile.english_credit))
-            credit.setVisible(bool(credit.text()))
             preview.setToolTip(self.tr_text(f"プレビュー地点：{place}", f"Preview location: {place}"))
+            card.setToolTip("\n".join(filter(None, (tile.display_name(self.language), detail_text, credit.text()))))
             self.update_preview_text(preview)
         self.refresh_options()
         self.apply_filters()
 
     def reset_filters(self):
+        self.search.clear()
         for picker, _, _, _ in self.filters:
             picker.blockSignals(True)
             picker.setCurrentIndex(0)
@@ -207,19 +257,61 @@ class TileCatalog(QDialog):
         self.apply_filters()
 
     def apply_filters(self):
-        shown = 0
-        for tile, _, card, *_ in self.options:
-            matches = all(not picker.currentData() or picker.currentData() in values(tile)
-                          for picker, _, _, values in self.filters)
+        query = self.search.text().casefold().strip()
+        terms = query.split()
+        visible = []
+        for option in self.options:
+            tile, _, card, *_ = option
+            matches_tabs = all(not picker.currentData() or picker.currentData() in values(tile)
+                               for picker, _, _, values in self.filters)
+            haystack = tile_search_text(tile)
+            matches = matches_tabs and all(term in haystack for term in terms)
             card.setVisible(matches)
-            shown += matches
+            if matches:
+                visible.append(option)
+        shown = len(visible)
+        self.rebuild_results(visible)
         self.empty.setVisible(not shown)
         active = [picker.currentText() for picker, _, _, _ in self.filters if picker.currentData()]
+        if query:
+            active.append(self.tr_text(f'検索「{self.search.text()}」', f'Search “{self.search.text()}”'))
         count = self.tr_text(f"{shown} / {len(TILES)} 件を表示", f"{shown} of {len(TILES)} tiles shown")
         self.summary.setText("  ·  ".join([count, *active]))
         self.scroll.verticalScrollBar().setValue(0)
         self.schedule_previews()
         self.update_selection()
+
+    def apply_view_mode(self):
+        self.settings.setValue(VIEW_KEY, self.view_picker.currentData())
+        self.apply_filters()
+
+    def rebuild_results(self, visible):
+        while self.rows.count():
+            self.rows.takeAt(0)
+
+        mode = self.view_picker.currentData()
+        columns = {"list": 1, "cards": 2, "thumbnails": 4}.get(mode, 2)
+        for index, option in enumerate(visible):
+            _, _, card, preview, description, source, tags, credit = option
+            preview.setVisible(mode != "list")
+            description.setVisible(mode == "cards")
+            source.setVisible(mode == "cards")
+            tags.setVisible(mode in ("list", "cards"))
+            credit.setVisible(mode == "cards" and bool(credit.text()))
+            if mode == "list":
+                card.setMinimumWidth(0)
+                card.setMaximumWidth(16777215)
+            elif mode == "cards":
+                card.setMinimumWidth(330)
+                card.setMaximumWidth(520)
+            else:
+                card.setMinimumWidth(175)
+                card.setMaximumWidth(220)
+            self.rows.addWidget(card, index // columns, index % columns)
+
+        final_row = (len(visible) + columns - 1) // columns
+        self.rows.addWidget(self.empty, final_row, 0, 1, columns)
+        self.rows.setRowStretch(final_row + 1, 1)
 
     def showEvent(self, event):
         super().showEvent(event)
